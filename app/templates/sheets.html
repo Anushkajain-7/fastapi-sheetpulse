@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Sheets Sync{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Google Sheets Sync</h2>
+        <p class="subtitle">Manage data synchronization to Google Sheets</p>
+    </div>
+    {% if settings.sheets_enabled %}
+    <button class="btn btn-success" hx-post="/api/run-sync" hx-swap="none">
+        🔄 Sync Now
+    </button>
+    {% endif %}
+</div>
+
+<!-- ── Status Card ────────────────────────────────────────── -->
+<div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="card">
+        <div class="card-title">Sync Status</div>
+        <div class="sync-status">
+            <div class="sync-dot {% if settings.sheets_enabled %}active{% else %}inactive{% endif %}"></div>
+            {% if settings.sheets_enabled %}
+            <strong style="color: var(--success);">Connected & Enabled</strong>
+            {% else %}
+            <strong style="color: var(--danger);">Disabled</strong>
+            {% endif %}
+        </div>
+        {% if settings.sheets_enabled %}
+        <div class="card-footer">
+            Sheet ID: <code>{{ settings.GOOGLE_SHEET_ID[:20] }}…</code>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-title">Target Tabs</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+            <span class="badge badge-info">Config</span>
+            <span class="badge badge-info">IngestionLog</span>
+            <span class="badge badge-info">LatestSnapshot</span>
+            <span class="badge badge-info">HourlyAggregates</span>
+            <span class="badge badge-info">Anomalies</span>
+        </div>
+    </div>
+</div>
+
+{% if not settings.sheets_enabled %}
+<!-- ── Enable Instructions ───────────────────────────────── -->
+<div class="instructions">
+    <h4>📋 How to Enable Google Sheets Sync</h4>
+    <ol>
+        <li>Go to <a href="https://console.cloud.google.com" target="_blank" style="color: var(--accent);">Google Cloud
+                Console</a> and create a project.</li>
+        <li>Enable the <strong>Google Sheets API</strong> for your project.</li>
+        <li>Create a <strong>Service Account</strong> and download the JSON key file.</li>
+        <li>Place the JSON file at <code>credentials/service_account.json</code> in this project.</li>
+        <li>Create a Google Sheet with these tabs: <code>Config</code>, <code>IngestionLog</code>,
+            <code>LatestSnapshot</code>, <code>HourlyAggregates</code>, <code>Anomalies</code></li>
+        <li>Share the Google Sheet with the service account email (found in the JSON file).</li>
+        <li>Set these environment variables in <code>.env</code>:
+            <br><code>GOOGLE_SHEET_ID=your-sheet-id</code>
+            <br><code>GOOGLE_SHEETS_SA_JSON_PATH=credentials/service_account.json</code>
+        </li>
+        <li>Restart the app.</li>
+    </ol>
+</div>
+{% endif %}
+
+<!-- ── Sync History ───────────────────────────────────────── -->
+{% if syncs %}
+<h3 style="margin-top: 2rem; margin-bottom: 1rem;">📝 Recent Sync History</h3>
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Status</th>
+                <th>Rows Written</th>
+                <th>Error</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in syncs %}
+            <tr>
+                <td>{{ s.ran_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td>
+                    {% if s.status == 'ok' %}
+                    <span class="badge badge-success">OK</span>
+                    {% else %}
+                    <span class="badge badge-danger">ERROR</span>
+                    {% endif %}
+                </td>
+                <td>{{ s.rows_written }}</td>
+                <td style="color: var(--danger); max-width: 300px; overflow: hidden; text-overflow: ellipsis;">
+                    {{ s.error_message or '—' }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

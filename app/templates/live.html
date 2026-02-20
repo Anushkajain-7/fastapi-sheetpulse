@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Live Data{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Live Weather Data</h2>
+        <p class="subtitle">Latest snapshot per city</p>
+    </div>
+    <button class="btn btn-primary btn-sm" hx-post="/api/run-ingestion" hx-swap="none">
+        🔄 Refresh
+    </button>
+</div>
+
+{% if snapshots %}
+<div class="data-grid">
+    {% for item in snapshots %}
+    <div class="card weather-card">
+        <div class="city-name">
+            📍 {{ item.location.name }}
+            {% if item.point %}
+            <span class="badge badge-success" style="margin-left: 0.5rem; font-size: 0.7rem;">LIVE</span>
+            {% endif %}
+        </div>
+
+        {% if item.point %}
+        <div class="weather-metrics">
+            <div class="metric-item">
+                <span class="metric-label">🌡️ Temperature</span>
+                <span class="metric-value temp">
+                    {{ "%.1f"|format(item.point.temperature) if item.point.temperature is not none else "—" }}°C
+                </span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">💧 Humidity</span>
+                <span class="metric-value humidity">
+                    {{ "%.0f"|format(item.point.humidity) if item.point.humidity is not none else "—" }}%
+                </span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">🌧️ Precipitation</span>
+                <span class="metric-value precip">
+                    {{ "%.1f"|format(item.point.precipitation) if item.point.precipitation is not none else "—" }} mm
+                </span>
+            </div>
+            <div class="metric-item">
+                <span class="metric-label">💨 Wind Speed</span>
+                <span class="metric-value wind">
+                    {{ "%.1f"|format(item.point.windspeed) if item.point.windspeed is not none else "—" }} km/h
+                </span>
+            </div>
+        </div>
+        <div class="card-footer">
+            Last updated: {{ item.point.timestamp.strftime('%Y-%m-%d %H:%M') }}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding: 1rem;">
+            <p>No data yet — run pipeline to fetch.</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="icon">📡</div>
+    <p>No locations configured. Check the Admin page.</p>
+</div>
+{% endif %}
+{% endblock %}

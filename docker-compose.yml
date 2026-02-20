@@ -1,0 +1,17 @@
+version: "3.9"
+
+services:
+  sheetpulse:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./credentials:/app/credentials:ro
+      - ./default_config.yaml:/app/default_config.yaml:ro
+      - charts_data:/app/app/static/charts
+    restart: unless-stopped
+
+volumes:
+  charts_data:

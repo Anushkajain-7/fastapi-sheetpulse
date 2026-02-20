@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>System Overview</h2>
+        <p class="subtitle">Real-time weather ingestion & analytics status</p>
+    </div>
+    <div class="action-bar">
+        <button class="btn btn-primary" hx-post="/api/run-ingestion" hx-swap="none">
+            🔄 Run Pipeline
+        </button>
+    </div>
+</div>
+
+<!-- ── Stats Grid ────────────────────────────────────────── -->
+<div class="stats-grid">
+    <div class="card stat-card">
+        <div class="stat-icon">📍</div>
+        <div class="card-title">Enabled Locations</div>
+        <div class="card-value" style="color: var(--accent);">{{ enabled_count }}</div>
+        <div class="card-footer">of {{ locations|length }} total</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="card-title">Data Points</div>
+        <div class="card-value" style="color: var(--success);">{{ "{:,}".format(total_points) }}</div>
+        <div class="card-footer">weather records</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon">🔺</div>
+        <div class="card-title">Anomalies</div>
+        <div class="card-value" style="color: var(--warning);">{{ total_anomalies }}</div>
+        <div class="card-footer">detected (z-score ≥ 2)</div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon">⏱️</div>
+        <div class="card-title">Scheduler</div>
+        <div class="card-value" style="font-size: 1.2rem;">
+            {% if scheduler.running %}
+            <span class="badge badge-success">RUNNING</span>
+            {% else %}
+            <span class="badge badge-danger">STOPPED</span>
+            {% endif %}
+        </div>
+        <div class="card-footer">
+            {% if scheduler.last_run %}
+            Last run: {{ scheduler.last_run[:19] }}
+            {% else %}
+            Not run yet
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon">📊</div>
+        <div class="card-title">Sheets Sync</div>
+        <div class="card-value" style="font-size: 1.2rem;">
+            {% if settings.sheets_enabled %}
+            <span class="badge badge-success">ENABLED</span>
+            {% else %}
+            <span class="badge badge-warning">DISABLED</span>
+            {% endif %}
+        </div>
+        <div class="card-footer">
+            {% if last_sync %}
+            Last sync: {{ last_sync.ran_at.strftime('%Y-%m-%d %H:%M') }} — {{ last_sync.rows_written }} rows
+            {% else %}
+            No sync yet
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card stat-card">
+        <div class="stat-icon">🔄</div>
+        <div class="card-title">Refresh Interval</div>
+        <div class="card-value" style="color: var(--info);">{{ settings.REFRESH_MINUTES }}<span
+                style="font-size: 1rem;">m</span></div>
+        <div class="card-footer">automatic pipeline</div>
+    </div>
+</div>
+
+<!-- ── Enabled Locations ─────────────────────────────────── -->
+<div style="margin-top: 1rem;">
+    <h3 style="margin-bottom: 1rem; font-weight: 600;">Enabled Locations</h3>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>City</th>
+                    <th>Latitude</th>
+                    <th>Longitude</th>
+                    <th>Timezone</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for loc in locations %}
+                <tr>
+                    <td><strong>{{ loc.name }}</strong></td>
+                    <td>{{ "%.4f"|format(loc.lat) }}</td>
+                    <td>{{ "%.4f"|format(loc.lon) }}</td>
+                    <td>{{ loc.timezone }}</td>
+                    <td>
+                        {% if loc.enabled %}
+                        <span class="badge badge-success">Enabled</span>
+                        {% else %}
+                        <span class="badge badge-danger">Disabled</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

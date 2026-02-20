@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SheetPulse — {% block title %}Dashboard{% endblock %}</title>
+  <meta name="description" content="SheetPulse — Real-time weather analytics dashboard with Google Sheets sync">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://unpkg.com/htmx.org@1.9.10" defer></script>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ── Sidebar ─────────────────────────────────────────── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>⚡ SheetPulse</h1>
+        <span>Weather Analytics Dashboard</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="/" class="nav-link {% if page == 'home' %}active{% endif %}">
+          <span class="nav-icon">🏠</span> Home
+        </a>
+        <a href="/live" class="nav-link {% if page == 'live' %}active{% endif %}">
+          <span class="nav-icon">📡</span> Live Data
+        </a>
+        <a href="/trends" class="nav-link {% if page == 'trends' %}active{% endif %}">
+          <span class="nav-icon">📈</span> Trends
+        </a>
+        <a href="/analytics" class="nav-link {% if page == 'analytics' %}active{% endif %}">
+          <span class="nav-icon">🔬</span> Analytics
+        </a>
+        <a href="/sheets" class="nav-link {% if page == 'sheets' %}active{% endif %}">
+          <span class="nav-icon">📊</span> Sheets Sync
+        </a>
+        <a href="/admin" class="nav-link {% if page == 'admin' %}active{% endif %}">
+          <span class="nav-icon">⚙️</span> Admin
+        </a>
+      </nav>
+    </aside>
+
+    <!-- ── Main Content ────────────────────────────────────── -->
+    <main class="main-content">
+      {% if not settings.sheets_enabled %}
+      <div class="banner banner-warning">
+        ⚠️ Google Sheets sync is <strong>disabled</strong> — credentials not found.
+        <a href="/sheets" style="color: inherit; margin-left: 0.5rem;">Setup instructions →</a>
+      </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <script>
+    // HTMX after-request feedback
+    document.body.addEventListener('htmx:afterRequest', function(evt) {
+      const btn = evt.detail.elt;
+      if (evt.detail.successful) {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '✅ Done';
+        btn.disabled = true;
+        setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 2000);
+      }
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

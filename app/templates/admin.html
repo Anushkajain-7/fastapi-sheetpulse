@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Admin Configuration</h2>
+        <p class="subtitle">
+            {% if settings.sheets_enabled %}
+            Config is controlled by Google Sheets — read-only here.
+            <a href="https://docs.google.com/spreadsheets/d/{{ settings.GOOGLE_SHEET_ID }}/edit#gid=0" target="_blank"
+                style="color: var(--accent);">Open Config tab →</a>
+            {% else %}
+            Local config mode — editable.
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- ── Scheduler Status ──────────────────────────────────── -->
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 2rem;">
+    <div class="card">
+        <div class="card-title">Scheduler</div>
+        <div class="card-value" style="font-size: 1.1rem;">
+            {% if scheduler.running %}
+            <span class="badge badge-success">RUNNING</span>
+            {% else %}
+            <span class="badge badge-danger">STOPPED</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title">Refresh Interval</div>
+        <div class="card-value" style="color: var(--accent);">{{ settings.REFRESH_MINUTES }} min</div>
+    </div>
+    <div class="card">
+        <div class="card-title">Pipeline Status</div>
+        <div class="card-value" style="font-size: 1.1rem;">
+            {% if scheduler.is_pipeline_running %}
+            <span class="badge badge-warning">RUNNING</span>
+            {% else %}
+            <span class="badge badge-info">IDLE</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ── Manual Actions ────────────────────────────────────── -->
+<h3 style="margin-bottom: 1rem;">🎯 Manual Actions</h3>
+<div class="action-bar" style="margin-bottom: 2rem;">
+    <button class="btn btn-primary" hx-post="/api/run-ingestion" hx-swap="none">
+        📥 Run Ingestion
+    </button>
+    <button class="btn btn-outline" hx-post="/api/run-analytics" hx-swap="none">
+        🔬 Run Analytics
+    </button>
+    <button class="btn btn-outline" hx-post="/api/run-charts" hx-swap="none">
+        📊 Generate Charts
+    </button>
+    {% if settings.sheets_enabled %}
+    <button class="btn btn-success" hx-post="/api/run-sync" hx-swap="none">
+        🔄 Sync to Sheets
+    </button>
+    {% endif %}
+</div>
+
+<!-- ── Locations Config ──────────────────────────────────── -->
+<h3 style="margin-bottom: 1rem;">📍 Locations</h3>
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>City</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+                <th>Timezone</th>
+                <th>Enabled</th>
+                {% if not settings.sheets_enabled %}
+                <th>Actions</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for loc in locations %}
+            <tr>
+                <td>{{ loc.id }}</td>
+                <td><strong>{{ loc.name }}</strong></td>
+                <td>{{ "%.4f"|format(loc.lat) }}</td>
+                <td>{{ "%.4f"|format(loc.lon) }}</td>
+                <td>{{ loc.timezone }}</td>
+                <td>
+                    {% if loc.enabled %}
+                    <span class="badge badge-success">Yes</span>
+                    {% else %}
+                    <span class="badge badge-danger">No</span>
+                    {% endif %}
+                </td>
+                {% if not settings.sheets_enabled %}
+                <td>
+                    {% if loc.enabled %}
+                    <button class="btn btn-sm btn-danger" hx-post="/api/config"
+                        hx-vals='{"location_id": {{ loc.id }}, "enabled": false}' hx-swap="none"
+                        hx-headers='{"Content-Type": "application/json"}'
+                        onclick="setTimeout(() => location.reload(), 500)">
+                        Disable
+                    </button>
+                    {% else %}
+                    <button class="btn btn-sm btn-success" hx-post="/api/config"
+                        hx-vals='{"location_id": {{ loc.id }}, "enabled": true}' hx-swap="none"
+                        hx-headers='{"Content-Type": "application/json"}'
+                        onclick="setTimeout(() => location.reload(), 500)">
+                        Enable
+                    </button>
+                    {% endif %}
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if settings.sheets_enabled %}
+<div class="banner banner-info" style="margin-top: 1rem;">
+    ℹ️ Locations are managed via the <strong>Config</strong> tab in your Google Sheet.
+    Changes there will be reflected on the next pipeline run.
+</div>
+{% endif %}
+{% endblock %}

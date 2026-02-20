@@ -1,0 +1,19 @@
+# secrets
+.env
+credentials/
+*.json
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.envrc
+
+# db / logs
+*.db
+*.sqlite3
+logs/
+
+# mac
+.DS_Store

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Analytics Dashboard</h2>
+        <p class="subtitle">Statistical aggregates & anomaly detection</p>
+    </div>
+    <button class="btn btn-primary btn-sm" hx-post="/api/run-analytics" hx-swap="none">
+        🔬 Run Analytics
+    </button>
+</div>
+
+<!-- ── Aggregates Table ──────────────────────────────────── -->
+<h3 style="margin-bottom: 1rem;">📊 Hourly Aggregates (Last 24h)</h3>
+
+{% if aggregates %}
+<div class="table-wrapper" style="margin-bottom: 2rem;">
+    <table>
+        <thead>
+            <tr>
+                <th>City</th>
+                <th>Mean Temp (°C)</th>
+                <th>Median Temp</th>
+                <th>Std Dev</th>
+                <th>Mean Wind (km/h)</th>
+                <th>Total Precip (mm)</th>
+                <th>Mean Humidity (%)</th>
+                <th>Window</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in aggregates %}
+            <tr>
+                <td><strong>{{ item.location.name }}</strong></td>
+                <td style="color: #FF6B6B;">{{ "%.1f"|format(item.aggregate.mean_temp) if item.aggregate.mean_temp is
+                    not none else "—" }}</td>
+                <td>{{ "%.1f"|format(item.aggregate.median_temp) if item.aggregate.median_temp is not none else "—" }}
+                </td>
+                <td>{{ "%.2f"|format(item.aggregate.std_temp) if item.aggregate.std_temp is not none else "—" }}</td>
+                <td style="color: #96CEB4;">{{ "%.1f"|format(item.aggregate.mean_wind) if item.aggregate.mean_wind is
+                    not none else "—" }}</td>
+                <td style="color: #45B7D1;">{{ "%.1f"|format(item.aggregate.total_precip) if item.aggregate.total_precip
+                    is not none else "—" }}</td>
+                <td style="color: #4ECDC4;">{{ "%.0f"|format(item.aggregate.mean_humidity) if
+                    item.aggregate.mean_humidity is not none else "—" }}</td>
+                <td class="card-footer">
+                    {{ item.aggregate.window_start.strftime('%m/%d %H:%M') }} →
+                    {{ item.aggregate.window_end.strftime('%H:%M') }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state" style="margin-bottom: 2rem;">
+    <p>No aggregates computed yet. Run the pipeline first.</p>
+</div>
+{% endif %}
+
+<!-- ── Anomalies Table ───────────────────────────────────── -->
+<h3 style="margin-bottom: 1rem;">🔺 Anomalies (z-score ≥ 2.0)</h3>
+
+{% if anomalies %}
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>City</th>
+                <th>Metric</th>
+                <th>Value</th>
+                <th>Z-Score</th>
+                <th>Severity</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in anomalies %}
+            <tr class="{% if a.z_score|abs > 3 %}anomaly-high{% endif %}">
+                <td>{{ a.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td><strong>{{ a.city_name }}</strong></td>
+                <td>{{ a.metric }}</td>
+                <td>{{ "%.2f"|format(a.value) }}</td>
+                <td>
+                    <span class="badge {% if a.z_score|abs > 3 %}badge-danger{% else %}badge-warning{% endif %}">
+                        {{ "%.2f"|format(a.z_score) }}
+                    </span>
+                </td>
+                <td>
+                    {% if a.z_score|abs > 3 %}
+                    <span class="badge badge-danger">HIGH</span>
+                    {% elif a.z_score|abs > 2.5 %}
+                    <span class="badge badge-warning">MEDIUM</span>
+                    {% else %}
+                    <span class="badge badge-info">LOW</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <p>No anomalies detected. This is good! 🎉</p>
+</div>
+{% endif %}
+{% endblock %}

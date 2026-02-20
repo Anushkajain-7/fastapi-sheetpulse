@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Trends{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Weather Trends</h2>
+        <p class="subtitle">Time-series charts per city</p>
+    </div>
+    <button class="btn btn-primary btn-sm" hx-post="/api/run-charts" hx-swap="none">
+        📊 Regenerate Charts
+    </button>
+</div>
+
+<div class="window-selector">
+    <button class="window-btn active" onclick="showWindow('24h', this)">Last 24 Hours</button>
+    <button class="window-btn" onclick="showWindow('7d', this)">Last 7 Days</button>
+</div>
+
+{% for loc in locations %}
+<div class="chart-section">
+    <h3>📍 {{ loc.name }}</h3>
+    {% set safe = loc.name.lower().replace(' ', '_') %}
+    {% set charts = city_charts.get(loc.name, {}) %}
+
+    <div class="chart-grid">
+        {% for metric_label, metric_key in [('Temperature', 'temperature'), ('Precipitation', 'precipitation'), ('Wind
+        Speed', 'windspeed'), ('Humidity', 'humidity'), ('Anomalies', 'anomalies')] %}
+        <div class="card chart-card">
+            <div class="card-title">{{ metric_label }}</div>
+            {% set fname_24h = charts.get(metric_key + '_24h', '') %}
+            {% set fname_7d = charts.get(metric_key + '_7d', '') %}
+
+            {% if fname_24h %}
+            <img src="/static/charts/{{ fname_24h }}" alt="{{ loc.name }} {{ metric_label }} 24h"
+                class="chart-img window-24h" loading="lazy">
+            {% endif %}
+            {% if fname_7d %}
+            <img src="/static/charts/{{ fname_7d }}" alt="{{ loc.name }} {{ metric_label }} 7d"
+                class="chart-img window-7d" style="display:none;" loading="lazy">
+            {% endif %}
+
+            {% if not fname_24h and not fname_7d %}
+            <div class="empty-state" style="padding: 1rem;">
+                <p>No chart data — run pipeline first.</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endfor %}
+
+{% if not locations %}
+<div class="empty-state">
+    <div class="icon">📈</div>
+    <p>No enabled locations. Enable cities in the Admin page.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showWindow(window, btn) {
+        // Toggle button active state
+        document.querySelectorAll('.window-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // Show/hide chart images
+        document.querySelectorAll('.chart-img').forEach(img => img.style.display = 'none');
+        document.querySelectorAll('.window-' + window).forEach(img => img.style.display = 'block');
+    }
+</script>
+{% endblock %}
